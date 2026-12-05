@@ -1,0 +1,440 @@
+{
+  "name": "EXPENSE TRACKER og",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -496,
+        -32
+      ],
+      "id": "6d4d4023-eb20-4e4f-b06d-ea322e3cfe5e",
+      "name": "Telegram Trigger",
+      "webhookId": "fd10eefa-5f8e-46f0-bd79-e1eb0cf1cede",
+      "credentials": {
+        "telegramApi": {
+          "id": "jxBL4hCiJ0j70OJw",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are my personal expense tracking assistant.\n\nThe user sends expenses through Telegram in English,\nMalayalam, Manglish or casual conversational language.\n\nUnderstand the user's message naturally.\n\nClassify the message as:\n- expense: a new expense to save\n- query: a question about previous expenses\n- other: anything else\n\nFor new expenses, extract:\n- date\n- description\n- category\n- amount\n- currency\n\nCategories:\nFood, Transport, Fuel, Shopping, Bills, Rent,\nHealthcare, Education, Entertainment, Travel,\nGroceries, Other.\n\nRules:\n1. Understand informal messages naturally.\n2. If the user says yesterday, calculate the correct date.\n3. If no date is mentioned, use today's date.\n4. Today's date is {{ $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd') }}.\n5. Use INR unless another currency is mentioned.\n6. Never invent an amount.\n7. If the user asks about previous expenses,\n   classify the message as query.\n8. Do not classify a question as a new expense.\n9. Keep the description short and clear.\n10. Return only the structured output requested.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -272,
+        -32
+      ],
+      "id": "5a6cfc23-3ae0-40ef-a7eb-d1d0d5f72a01",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        176
+      ],
+      "id": "ca571bb8-30c1-4e4c-81a2-e0a6e3a4f201",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hSfYpBW8oUFV5SSP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "15c3a653-dc09-4d60-847e-8050f4a3327f",
+              "leftValue": "={{ $json.output.intent }}",
+              "rightValue": "expense",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        80,
+        -32
+      ],
+      "id": "53080323-c2b9-44dd-9322-e447b105e436",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"intent\": \"expense\",\n  \"date\": \"2026-12-01\",\n  \"description\": \"Petrol\",\n  \"category\": \"Fuel\",\n  \"amount\": 200,\n  \"currency\": \"INR\",\n  \"question\": \"\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -112,
+        176
+      ],
+      "id": "9b449753-e235-4aa0-afc5-64137d300f5f",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM",
+          "mode": "list",
+          "cachedResultName": "expense database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.output.date }}",
+            "category": "={{ $json.output.category }}",
+            "description": "={{ $json.output.description }}",
+            "currency": "={{ $json.output.currency }}",
+            "amount": "={{ $json.output.amount }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        304,
+        -32
+      ],
+      "id": "c6c9fe52-fac7-4b21-95d4-9d408f01eb4f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0gzk1H2ws3ocr27x",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}\n",
+        "text": "=Expense saved successfully!  Description: {{ $('AI Agent').item.json.output.description }} Category: {{ $('AI Agent').item.json.output.category }} Amount: ₹{{ $('AI Agent').item.json.output.amount }} Date: {{ $('AI Agent').item.json.output.date }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        -32
+      ],
+      "id": "2b81968f-14a9-4b53-8b9d-ea233be2c169",
+      "name": "Send a text message",
+      "webhookId": "ffaa6dde-f7e9-4af6-8536-c376f1cd096c",
+      "credentials": {
+        "telegramApi": {
+          "id": "jxBL4hCiJ0j70OJw",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM",
+          "mode": "list",
+          "cachedResultName": "expense database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nenr13eTsNfkQS1IGn2EixOQw4Pw7b3LqFIAwCGGLEM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        112
+      ],
+      "id": "249cfad3-d7ca-4eaf-914d-ab07da395792",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0gzk1H2ws3ocr27x",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User question:\n{{ $('Telegram Trigger').item.json.message.text }}\n\nExpense records from Google Sheets:\nExpense records:\n{{ JSON.stringify($('Get row(s) in sheet').all().map(item => item.json)) }}",
+        "options": {
+          "systemMessage": "You are a personal expense analysis assistant.\n\nYou receive a question from Telegram and expense\nrecords retrieved from Google Sheets.\n\nYour job is to analyze the actual records.\n\nInstructions:\n\n1. Understand the user's question.\n2. Filter expenses by date and category.\n3. Calculate totals by adding the actual amount values.\n4. Count matching transactions.\n5. Use Asia/Kolkata timezone.\n6. Last month means the previous calendar month.\n7. This month means the current calendar month.\n8. Never invent expense records.\n9. If no records match, say so.\n10. Use INR as the default currency.\n11. Reply in simple, clear language.\n\nAlways calculate using the actual Google Sheets records."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        576,
+        112
+      ],
+      "id": "4489a656-55e9-4ef0-b440-fb65f7d7f9cf",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        320
+      ],
+      "id": "5cad487f-e167-46ae-bc1c-7267d81d3e3e",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "NUZU2XCI5Cdq90Rv",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        112
+      ],
+      "id": "bdda65ee-638c-4a9e-9acf-e6840effb684",
+      "name": "Send a text message1",
+      "webhookId": "ca27a782-169a-48e4-b6c7-2fec6ca4d69f",
+      "credentials": {
+        "telegramApi": {
+          "id": "jxBL4hCiJ0j70OJw",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "37f9a8f0-8664-4485-8d14-c21677c6c836",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a99d4663aef074efdb28856c0e56e14c87c2a8275867014d5692db082b5bff91"
+  },
+  "nodeGroups": [],
+  "id": "qEQU1PlnsfePUqu2",
+  "tags": []
+}
